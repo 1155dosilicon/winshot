@@ -1,0 +1,118 @@
+# 📸 winshot
+
+[![Rust](https://img.shields.io/badge/Rust-edi%C3%A7%C3%A3o_2024-orange?logo=rust)](https://www.rust-lang.org/pt-BR)
+[![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-blue)](https://github.com/1155dosilicon/winshot)
+[![Win32](https://img.shields.io/badge/UI-Win32%20%2B%20GDI%20%2B%20DWM-0078D6)](https://github.com/1155dosilicon/winshot)
+
+Utilitário de captura de tela **de uso único** para **Windows 10 e 11**, escrito em **Rust** sobre a API nativa do Windows (`Win32`, `GDI` e `DWM`). Abre, captura, salva em PNG e/ou copia para o clipboard e encerra — sem serviço residente em segundo plano, sem `.NET`, sem Electron e sem DLLs extras.
+
+---
+
+## ✨ Funcionalidades
+
+- **Três modos de captura:**
+  - **Seleção retangular** (`winshot.exe`): congela a tela virtual inteira numa janela sem bordas (*overlay* com double-buffer e máscara escurecida) para escolher um retângulo com o mouse e indicador de dimensões em tempo real.
+  - **Tela inteira** (`--tela`): captura imediatamente toda a tela virtual (todos os monitores).
+  - **Janela em primeiro plano** (`--janela`): captura a janela ativa usando `DWMWA_EXTENDED_FRAME_BOUNDS` (sem a sombra invisível das janelas do Windows 10/11).
+- **Saída flexível:** grava **PNG** (24 bpp RGB) em disco e/ou envia o bitmap (`CF_DIB`) direto para a **área de transferência**, com controle por flags (`--pasta`, `--so-salvar`, `--so-copiar`) ou pelo `config.toml`.
+- **HiDPI e multi-monitor 1:1:** manifesto embutido com `PerMonitorV2`, `longPathAware`, `UTF-8` e `asInvoker` — pixels físicos 1:1 entre `BitBlt`, *overlay* e cursor mesmo em monitores com escalas diferentes.
+- **Zero processo residente e zero vazamento de GDI:** cada handle GDI (`HDC`, `HBITMAP`, `HBRUSH`, `HFONT`) é encapsulado com `Drop` automático, e a suíte de testes valida com `GetGuiResources` que nenhum objeto GDI vaza.
+
+---
+
+## ⚙️ Requisitos
+
+- **Windows 10 ou Windows 11** (`x86_64`)
+- Para compilar do código-fonte: [Rust](https://www.rust-lang.org/tools/install) (edição 2024)
+
+---
+
+## 🚀 Instalação / Compilação
+
+Compile o executável standalone em modo release:
+
+```powershell
+git clone https://github.com/1155dosilicon/winshot.git
+cd winshot
+cargo build --release
+```
+
+O binário final é gerado em `target\release\winshot.exe` (subsistema `windows`, sem janela de console). Você pode colocá-lo em qualquer pasta no `PATH` ou associá-lo a um atalho/launcher (como o [winfind](https://github.com/1155dosilicon/winfind) ou a [Roleta](https://github.com/1155dosilicon/roleta)).
+
+---
+
+## 🧭 Como usar
+
+```powershell
+# Modo padrão: overlay para selecionar um retângulo com o mouse
+winshot.exe
+
+# Captura imediata da tela virtual inteira (todos os monitores)
+winshot.exe --tela
+
+# Captura imediata da janela em primeiro plano (sem sombra invisível)
+winshot.exe --janela
+
+# Combinações com pasta e flags de saída
+winshot.exe --pasta D:\Prints --so-salvar
+winshot.exe --janela --so-copiar
+```
+
+### Controles no overlay de seleção
+
+| Ação | Resultado |
+|---|---|
+| Arrastar com o **botão esquerdo** | Confirma o recorte (seleções menores que 4 px cancelam como clique acidental) |
+| **Enter** | Captura a tela inteira |
+| **Esc** ou **botão direito** | Cancela e fecha sem salvar |
+
+### Flags de linha de comando
+
+| Flag | Efeito |
+|---|---|
+| `--tela` | Captura toda a tela virtual sem abrir o overlay |
+| `--janela` | Captura a janela em primeiro plano via DWM |
+| `--pasta <DIR>` | Salva o PNG em `<DIR>` em vez da pasta configurada |
+| `--so-salvar` | Apenas grava o arquivo PNG (não altera o clipboard) |
+| `--so-copiar` | Apenas copia para o clipboard (não grava arquivo) |
+
+---
+
+## 📝 Configuração (`config.toml`)
+
+Na primeira execução, o `winshot` cria automaticamente `%LOCALAPPDATA%\winshot\config.toml` (e nunca sobrescreve suas edições):
+
+```toml
+[geral]
+pasta_saida = ""          # vazio = pasta Imagens do usuário\Capturas
+salvar_arquivo = true
+copiar_clipboard = true
+qualidade_png = "rapida"  # "rapida" | "padrao" | "maxima"
+
+[overlay]
+cor_borda = "#00B4FF"
+opacidade_mascara = 120   # 0..255
+mostrar_dimensoes = true
+```
+
+Campos ausentes recebem os valores padrão e um TOML inválido faz fallback seguro para os padrões sem quebrar a captura.
+
+---
+
+## 🏗️ Estrutura do projeto
+
+```text
+src/
+├── main.rs      # CLI, parse de argumentos, DPI awareness e orquestração
+├── captura.rs   # BitBlt para DIB section 32 bpp (BGRA), DWM bounds e wrappers RAII de GDI
+├── overlay.rs   # Janela sem bordas double-buffered, máscara escura, borda e dimensões
+├── saida.rs     # Recorte BGRA -> RGB, codificação PNG e cópia CF_DIB para clipboard
+├── config.rs    # Leitura/criação de %LOCALAPPDATA%\winshot\config.toml e pasta Imagens
+└── tempo.rs     # Nomenclatura com timestamp e prevenção de colisão de arquivos
+```
+
+Para rodar os testes unitários (incluindo verificação de vazamento GDI):
+
+```powershell
+cargo test
+```
