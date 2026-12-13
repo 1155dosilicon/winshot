@@ -1,0 +1,43 @@
+[package]
+name = "winshot"
+version = "0.1.0"
+edition = "2024"
+description = "Captura de tela para Windows: seleção retangular, tela virtual inteira ou janela em primeiro plano, salva em PNG e copiada para o clipboard"
+
+[dependencies]
+png = "0.18.1"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.3"
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_SystemInformation",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = "0.1.34"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+# Só para os testes: contar objetos GDI do processo (GetGuiResources) e provar que nada vaza.
+windows-sys = { version = "0.61.2", features = ["Win32_System_Threading"] }
+
+[lints.clippy]
+# todo bloco unsafe explica por que é seguro (// SAFETY: ...)
+undocumented_unsafe_blocks = "warn"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
