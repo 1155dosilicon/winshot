@@ -1,10 +1,22 @@
+<div align="center">
+
+<img src="assets/winshot.svg" alt="" width="96">
+
 # 📸 winshot
 
-[![Rust](https://img.shields.io/badge/Rust-edi%C3%A7%C3%A3o_2024-orange?logo=rust)](https://www.rust-lang.org/pt-BR)
-[![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-blue)](https://github.com/1155dosilicon/winshot)
-[![Win32](https://img.shields.io/badge/UI-Win32%20%2B%20GDI%20%2B%20DWM-0078D6)](https://github.com/1155dosilicon/winshot)
+**Utilitário de captura de tela de uso único para Windows 10 e 11, escrito em Rust.**
 
-Utilitário de captura de tela **de uso único** para **Windows 10 e 11**, escrito em **Rust** sobre a API nativa do Windows (`Win32`, `GDI` e `DWM`). Abre, captura, salva em PNG e/ou copia para o clipboard e encerra — sem serviço residente em segundo plano, sem `.NET`, sem Electron e sem DLLs extras.
+Abre, captura (seleção retangular, tela inteira ou janela ativa), salva em PNG e/ou copia para o clipboard e encerra — sem serviço residente, sem `.NET` e sem Electron.
+
+[![Rust](https://img.shields.io/badge/Rust-edi%C3%A7%C3%A3o_2024-orange?logo=rust)](https://www.rust-lang.org/pt-BR)
+[![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078D6)](https://github.com/1155dosilicon/winshot)
+[![UI](https://img.shields.io/badge/UI-Win32%20%2B%20GDI%20%2B%20DWM-1f6feb)](https://github.com/1155dosilicon/winshot)
+
+[**✨ Funcionalidades**](#-funcionalidades) · [**🚀 Compilação**](#-instala%C3%A7%C3%A3o--compila%C3%A7%C3%A3o) · [**🧭 Como usar**](#-como-usar) · [**📝 Configuração**](#-configura%C3%A7%C3%A3o-configtoml)
+
+<img src="docs/img/overlay.png" alt="winshot — Overlay de seleção retangular com dimensões em tempo real" width="760">
+
+</div>
 
 ---
 
