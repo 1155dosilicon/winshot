@@ -11,8 +11,9 @@ Abre, captura (seleção retangular, tela inteira ou janela ativa), salva em PNG
 [![Rust](https://img.shields.io/badge/Rust-edi%C3%A7%C3%A3o_2024-orange?logo=rust)](https://www.rust-lang.org/pt-BR)
 [![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078D6)](https://github.com/1155dosilicon/winshot)
 [![UI](https://img.shields.io/badge/UI-Win32%20%2B%20GDI%20%2B%20DWM-1f6feb)](https://github.com/1155dosilicon/winshot)
+[![Release](https://img.shields.io/github/v/release/1155dosilicon/winshot?label=vers%C3%A3o&color=22c55e)](https://github.com/1155dosilicon/winshot/releases/latest)
 
-[**✨ Funcionalidades**](#-funcionalidades) · [**🚀 Compilação**](#-instala%C3%A7%C3%A3o--compila%C3%A7%C3%A3o) · [**🧭 Como usar**](#-como-usar) · [**📝 Configuração**](#-configura%C3%A7%C3%A3o-configtoml)
+[**⬇️ Baixar**](https://github.com/1155dosilicon/winshot/releases/latest) · [**✨ Funcionalidades**](#-funcionalidades) · [**🚀 Instalação**](#-instala%C3%A7%C3%A3o--compila%C3%A7%C3%A3o) · [**🧭 Como usar**](#-como-usar) · [**📝 Configuração**](#-configura%C3%A7%C3%A3o-configtoml)
 
 <img src="docs/img/overlay.png" alt="winshot — Overlay de seleção retangular com dimensões em tempo real" width="760">
 
@@ -41,7 +42,14 @@ Abre, captura (seleção retangular, tela inteira ou janela ativa), salva em PNG
 
 ## 🚀 Instalação / Compilação
 
-Compile o executável standalone em modo release:
+### Baixar pronto (sem precisar do Rust)
+
+- **Uso portátil (mais simples):** baixe **`winshot.exe`** na [página de Releases](https://github.com/1155dosilicon/winshot/releases/latest) e coloque em qualquer pasta ou associe a um atalho/launcher (como o [winfind](https://github.com/1155dosilicon/winfind) ou a [Roleta](https://github.com/1155dosilicon/roleta)).
+- **Instalar no `PATH` + Menu Iniciar:** baixe `winshot-<versão>-windows-x86_64.zip` na mesma página, extraia e dê dois cliques em **`Instalar.cmd`** (instala em `%LOCALAPPDATA%\Programs\winshot` e registra em **Configurações → Aplicativos**, sem precisar de administrador). Para remover, use **Configurações → Aplicativos → winshot → Desinstalar** ou dê dois cliques em **`Desinstalar.cmd`**.
+
+> Se o Windows SmartScreen mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (ou clique direito no `.zip` → **Propriedades** → marque **Desbloquear** antes de extrair).
+
+### Compilar do código-fonte
 
 ```powershell
 git clone https://github.com/1155dosilicon/winshot.git
@@ -49,7 +57,7 @@ cd winshot
 cargo build --release
 ```
 
-O binário final é gerado em `target\release\winshot.exe` (subsistema `windows`, sem janela de console). Você pode colocá-lo em qualquer pasta no `PATH` ou associá-lo a um atalho/launcher (como o [winfind](https://github.com/1155dosilicon/winfind) ou a [Roleta](https://github.com/1155dosilicon/roleta)).
+O binário final é gerado em `target\release\winshot.exe` (subsistema `windows`, sem janela de console). Você também pode rodar `.\instalar.ps1` para compilar e instalar localmente.
 
 ---
 
