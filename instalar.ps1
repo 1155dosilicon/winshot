@@ -11,6 +11,10 @@
     Não adiciona a pasta de instalação ao PATH do usuário.
 .PARAMETER SemAtalho
     Não cria atalho no Menu Iniciar do usuário.
+.PARAMETER Tecla
+    Faz Print Screen e Win+Shift+S abrirem o winshot (desliga esses atalhos nativos e o Win+S).
+.PARAMETER RemoverTecla
+    Desfaz o -Tecla e devolve os atalhos ao Windows.
 .PARAMETER Desinstalar
     Remove o executável, o atalho, o registro em Aplicativos instalados e a entrada no PATH.
 .PARAMETER RemoverConfig
@@ -22,6 +26,8 @@ param(
     [switch]$Recompilar,
     [switch]$SemPath,
     [switch]$SemAtalho,
+    [switch]$Tecla,
+    [switch]$RemoverTecla,
     [switch]$Desinstalar,
     [switch]$RemoverConfig
 )
@@ -33,12 +39,23 @@ if ($SemCompilar -and $Recompilar) {
     throw 'Não use -SemCompilar e -Recompilar ao mesmo tempo.'
 }
 
+if ($Tecla -and ($RemoverTecla -or $Desinstalar)) {
+    throw 'Não use -Tecla junto com -RemoverTecla ou -Desinstalar.'
+}
+
 $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\winshot'
 $InstalledExe = Join-Path $InstallDir 'winshot.exe'
 $InstalledScript = Join-Path $InstallDir 'instalar.ps1'
 $ConfigDir = Join-Path $env:LOCALAPPDATA 'winshot'
 $ShortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'winshot.lnk'
 $UninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\1155dosilicon.winshot'
+$InstalledTecla = Join-Path $InstallDir 'winshot-tecla.exe'
+$RunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$RunName = '1155dosilicon.winshot-tecla'
+$KeyboardKey = 'HKCU:\Control Panel\Keyboard'
+$ExplorerKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+# Valores originais dos atalhos do Windows, para o -RemoverTecla devolver
+$TeclaBackupKey = 'HKCU:\Software\1155dosilicon\winshot-tecla'
 
 function Add-UserPathEntry {
     param([Parameter(Mandatory = $true)][string]$Directory)
@@ -92,6 +109,66 @@ function Stop-RunningWinShot {
     }
 }
 
+function Get-RegistryValue {
+    param([string]$Path, [string]$Name)
+
+    $item = Get-ItemProperty -LiteralPath $Path -ErrorAction SilentlyContinue
+    if ($null -ne $item -and $item.PSObject.Properties[$Name]) { return $item.$Name }
+    return $null
+}
+
+function Restore-RegistryValue {
+    param([string]$Path, [string]$Name, $Value, [string]$Type)
+
+    if ([string]::IsNullOrEmpty([string]$Value)) {
+        Remove-ItemProperty -LiteralPath $Path -Name $Name -ErrorAction SilentlyContinue
+    } else {
+        Set-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -Type $Type
+    }
+}
+
+function Stop-WinShotTecla {
+    $running = @(Get-Process -Name 'winshot-tecla' -ErrorAction SilentlyContinue)
+    if ($running.Count -gt 0) {
+        $running | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 250
+    }
+}
+
+function Enable-WinShotTecla {
+    $hotkeys = [string](Get-RegistryValue $ExplorerKey 'DisabledHotkeys')
+    # Guarda os valores originais só na primeira vez, para reinstalar não perder o backup
+    if (-not (Test-Path -LiteralPath $TeclaBackupKey)) {
+        New-Item -Path $TeclaBackupKey -Force | Out-Null
+        Set-ItemProperty -LiteralPath $TeclaBackupKey -Name 'PrintScreen' -Value ([string](Get-RegistryValue $KeyboardKey 'PrintScreenKeyForSnippingEnabled'))
+        Set-ItemProperty -LiteralPath $TeclaBackupKey -Name 'DisabledHotkeys' -Value $hotkeys
+    }
+    Set-ItemProperty -LiteralPath $KeyboardKey -Name 'PrintScreenKeyForSnippingEnabled' -Type DWord -Value 0
+    $reiniciar = $hotkeys -notmatch 'S'
+    if ($reiniciar) {
+        Set-ItemProperty -LiteralPath $ExplorerKey -Name 'DisabledHotkeys' -Type String -Value ($hotkeys + 'S')
+    }
+    Set-ItemProperty -LiteralPath $RunKey -Name $RunName -Value "`"$InstalledTecla`""
+    # Pelo Explorer, para não nascer como administrador
+    Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$InstalledTecla`""
+    Write-Host 'Print Screen e Win+Shift+S abrem o winshot (e iniciam com o Windows).' -ForegroundColor Green
+    if ($reiniciar) {
+        Write-Host '  Saia da conta ou reinicie o PC para o Windows soltar o Win+Shift+S. O Win+S também é desligado.'
+    }
+    Write-Host '  Para desfazer: .\instalar.ps1 -RemoverTecla'
+}
+
+function Disable-WinShotTecla {
+    Stop-WinShotTecla
+    Remove-ItemProperty -LiteralPath $RunKey -Name $RunName -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $TeclaBackupKey) {
+        Restore-RegistryValue $KeyboardKey 'PrintScreenKeyForSnippingEnabled' (Get-RegistryValue $TeclaBackupKey 'PrintScreen') 'DWord'
+        Restore-RegistryValue $ExplorerKey 'DisabledHotkeys' (Get-RegistryValue $TeclaBackupKey 'DisabledHotkeys') 'String'
+        Remove-Item -LiteralPath $TeclaBackupKey -Recurse -Force
+        Write-Host 'Atalhos de captura devolvidos ao Windows (saia da conta ou reinicie o PC para valer).'
+    }
+}
+
 function Notify-ShellChange {
     try {
         $sig = '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);'
@@ -104,8 +181,15 @@ function Notify-ShellChange {
     }
 }
 
+if ($RemoverTecla -and -not $Desinstalar) {
+    Disable-WinShotTecla
+    Write-Host 'Print Screen e Win+Shift+S não abrem mais o winshot.' -ForegroundColor Green
+    exit 0
+}
+
 if ($Desinstalar) {
     Write-Host 'Desinstalando winshot...' -ForegroundColor Cyan
+    Disable-WinShotTecla
     Set-Location -LiteralPath $env:TEMP
     Stop-RunningWinShot
 
@@ -185,6 +269,14 @@ Stop-RunningWinShot
 
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 Copy-Item -LiteralPath $SourceExe -Destination $InstalledExe -Force
+$teclaAtiva = $Tecla -or ($null -ne (Get-RegistryValue $RunKey $RunName))
+$SourceTecla = Join-Path (Split-Path -Parent $SourceExe) 'winshot-tecla.exe'
+if (Test-Path -LiteralPath $SourceTecla) {
+    Stop-WinShotTecla
+    Copy-Item -LiteralPath $SourceTecla -Destination $InstalledTecla -Force
+} elseif ($Tecla) {
+    throw "winshot-tecla.exe não encontrado em '$SourceTecla'. Baixe o pacote completo em Releases."
+}
 if ($PSCommandPath -and ($PSCommandPath.ToLowerInvariant() -ne $InstalledScript.ToLowerInvariant())) {
     Copy-Item -LiteralPath $PSCommandPath -Destination $InstalledScript -Force
 }
@@ -233,3 +325,8 @@ Write-Host ''
 Write-Host 'Instalação concluída com sucesso!' -ForegroundColor Green
 Write-Host "  Binário : $InstalledExe"
 Write-Host '  Uso     : winshot | winshot --tela | winshot --janela'
+if ($teclaAtiva -and (Test-Path -LiteralPath $InstalledTecla)) {
+    Enable-WinShotTecla
+} else {
+    Write-Host '  Teclas  : .\instalar.ps1 -Tecla faz Print Screen e Win+Shift+S abrirem o winshot'
+}

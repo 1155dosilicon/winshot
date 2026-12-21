@@ -86,6 +86,20 @@ winshot.exe --janela --so-copiar
 | **Enter** | Captura a tela inteira |
 | **Esc** ou **botão direito** | Cancela e fecha sem salvar |
 
+### Print Screen e Win+Shift+S (opcional)
+
+O pacote traz o `winshot-tecla.exe`, um auxiliar que fica residente, dormindo, e abre o winshot com **Print Screen** ou **Win+Shift+S**. Para ativar, abra o PowerShell na pasta extraída:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File instalar.ps1 -Tecla          # ativa e inicia com o Windows
+powershell -ExecutionPolicy Bypass -File instalar.ps1 -RemoverTecla   # desfaz e devolve os atalhos ao Windows
+```
+
+- Saia da conta ou reinicie o PC depois de ativar: só então o Windows solta o `Win+Shift+S`.
+- O bloqueio vale para os atalhos de `Win` com `S`, então o **`Win+S`** (pesquisa) também para. O [winfind](https://github.com/1155dosilicon/winfind) cobre essa função.
+- Com um programa de administrador em primeiro plano, o `Win+Shift+S` pode não responder. Use o Print Screen, que é registrado de outra forma.
+- Desinstalar o winshot também desfaz tudo isso.
+
 ### Flags de linha de comando
 
 | Flag | Efeito |
@@ -124,6 +138,7 @@ Campos ausentes recebem os valores padrão e um TOML inválido faz fallback segu
 ```text
 src/
 ├── main.rs      # CLI, parse de argumentos, DPI awareness e orquestração
+├── bin/winshot-tecla.rs  # Auxiliar opcional: Print Screen e Win+Shift+S abrem o winshot
 ├── captura.rs   # BitBlt para DIB section 32 bpp (BGRA), DWM bounds e wrappers RAII de GDI
 ├── overlay.rs   # Janela sem bordas double-buffered, máscara escura, borda e dimensões
 ├── saida.rs     # Recorte BGRA -> RGB, codificação PNG e cópia CF_DIB para clipboard

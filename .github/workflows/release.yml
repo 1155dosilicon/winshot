@@ -38,7 +38,7 @@ jobs:
           }
           $pkg = "dist\winshot-$ver-windows-x86_64"
           New-Item -ItemType Directory -Path $pkg -Force | Out-Null
-          Copy-Item 'target\release\winshot.exe' $pkg -Force
+          Copy-Item 'target\release\winshot.exe', 'target\release\winshot-tecla.exe' $pkg -Force
           Copy-Item 'Instalar.cmd', 'Desinstalar.cmd', 'instalar.ps1', 'README.md' $pkg -Force
           Compress-Archive -Path "$pkg\*" -DestinationPath "dist\winshot-$ver-windows-x86_64.zip" -Force
           Copy-Item 'target\release\winshot.exe' 'dist\winshot.exe' -Force
