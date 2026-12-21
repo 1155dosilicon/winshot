@@ -65,13 +65,15 @@ jobs:
           Utilitário de captura de tela de uso único (seleção retangular, tela inteira ou janela ativa), sem serviço residente e sem DLLs extras.
 
           **Uso portátil (mais simples):**
-          - Baixe **`winshot.exe`** e coloque em qualquer pasta (ou associe a um atalho/launcher como `winfind` ou `Roleta`).
+          - Baixe **``winshot.exe``** e coloque em qualquer pasta (ou associe a um atalho/launcher como ``winfind`` ou ``Roleta``).
 
-          **Instalação no `PATH` + Menu Iniciar:**
-          1. Baixe `winshot-$v-windows-x86_64.zip` abaixo e extraia.
-          2. Dê dois cliques em **`Instalar.cmd`** (instala em `%LOCALAPPDATA%\Programs\winshot`, adiciona ao `PATH` e registra em **Configurações → Aplicativos**).
+          **Instalação no ``PATH`` + Menu Iniciar:**
+          1. Baixe ``winshot-$v-windows-x86_64.zip`` abaixo e extraia.
+          2. Dê dois cliques em **``Instalar.cmd``** (instala em ``%LOCALAPPDATA%\Programs\winshot``, adiciona ao ``PATH`` e registra em **Configurações → Aplicativos**).
 
-          > Se o Windows SmartScreen exibir aviso por não haver assinatura digital, clique em **Mais informações → Executar assim mesmo** (ou clique direito no `.zip` → **Propriedades** → **Desbloquear** antes de extrair).
+          **Print Screen e Win+Shift+S (novo, opcional):** com o ``.zip`` extraído, rode ``powershell -ExecutionPolicy Bypass -File instalar.ps1 -Tecla`` para essas teclas abrirem o winshot. O auxiliar ``winshot-tecla.exe`` fica residente, e o ``Win+S`` do Windows é desligado junto. Para desfazer, use ``-RemoverTecla``.
+
+          > Se o Windows SmartScreen exibir aviso por não haver assinatura digital, clique em **Mais informações → Executar assim mesmo** (ou clique direito no ``.zip`` → **Propriedades** → **Desbloquear** antes de extrair).
           "@
           Set-Content -Path notes.md -Value $notes -Encoding utf8
           gh release create $env:GITHUB_REF_NAME `

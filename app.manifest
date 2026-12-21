@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="winshot" version="0.1.0.0"/>
+  <assemblyIdentity type="win32" name="winshot" version="0.2.0.0"/>
   <description>winshot</description>
 
   <!-- Pixels físicos 1:1 entre BitBlt, overlay e cursor (PerMonitorV2 do Windows 10 1703 em
