@@ -2,6 +2,7 @@
 name = "winshot"
 version = "0.2.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
 default-run = "winshot"
 description = "Captura de tela para Windows: seleção retangular, tela virtual inteira ou janela em primeiro plano, salva em PNG e copiada para o clipboard"
 

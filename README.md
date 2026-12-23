@@ -151,3 +151,9 @@ Para rodar os testes unitários (incluindo verificação de vazamento GDI):
 ```powershell
 cargo test
 ```
+
+---
+
+## ⚖️ Licença
+
+[GPL-3.0-or-later](LICENSE). Você pode usar, estudar, modificar e redistribuir; versões modificadas que forem distribuídas precisam continuar sob a GPL, com o código-fonte disponível.
