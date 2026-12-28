@@ -109,6 +109,12 @@ powershell -ExecutionPolicy Bypass -File instalar.ps1 -RemoverTecla   # desfaz e
 | `--pasta <DIR>` | Salva o PNG em `<DIR>` em vez da pasta configurada |
 | `--so-salvar` | Apenas grava o arquivo PNG (não altera o clipboard) |
 | `--so-copiar` | Apenas copia para o clipboard (não grava arquivo) |
+| `--help`, `-h`, `/?` | Mostra o uso no terminal (ou numa caixa, sem terminal) e sai sem capturar |
+
+Lançado de um terminal ou script (stdout/stderr redirecionados), o winshot imprime o
+**caminho do PNG salvo** no stdout e manda erros para o stderr com código de saída 1, sem
+abrir caixas de mensagem — útil para automação. Sem terminal (duplo clique, atalho), os
+erros continuam indo para a caixa de mensagem de sempre.
 
 ---
 
@@ -143,6 +149,7 @@ src/
 ├── overlay.rs   # Janela sem bordas double-buffered, máscara escura, borda e dimensões
 ├── saida.rs     # Recorte BGRA -> RGB, codificação PNG e cópia CF_DIB para clipboard
 ├── config.rs    # Leitura/criação de %LOCALAPPDATA%\winshot\config.toml e pasta Imagens
+├── console.rs   # Saída de texto no console do pai ou no stdio herdado (automação)
 └── tempo.rs     # Nomenclatura com timestamp e prevenção de colisão de arquivos
 ```
 

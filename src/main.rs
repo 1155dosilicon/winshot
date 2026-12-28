@@ -12,12 +12,17 @@
 //!   `--pasta <DIR>`   grava o PNG em `<DIR>` em vez da pasta da config
 //!   `--so-salvar`     só grava o PNG; não mexe no clipboard
 //!   `--so-copiar`     só copia para o clipboard; não grava arquivo
+//!   `--help` / `-h`   mostra o uso no terminal (ou numa caixa) e sai sem capturar
+//!
+//! Lançado de um terminal ou script, o uso, os erros e o caminho do PNG salvo saem como
+//! texto (stdout/stderr); sem terminal, os erros vão para uma caixa de mensagem.
 //!
 //! No overlay: arrastar com o botão esquerdo confirma o recorte, Enter captura a tela inteira,
 //! Esc ou o botão direito cancela. A config fica em `%LOCALAPPDATA%\winshot\config.toml`.
 
 mod captura;
 mod config;
+mod console;
 mod overlay;
 mod saida;
 mod tempo;
@@ -29,7 +34,9 @@ use captura::ImagemBgra;
 use config::QualidadePng;
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows_sys::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MB_SETFOREGROUND, MB_TOPMOST, MessageBoxW};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    MB_ICONERROR, MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND, MB_TOPMOST, MessageBoxW,
+};
 use windows_sys::core::BOOL;
 
 /// Como capturar.
@@ -73,6 +80,26 @@ struct Cli {
 }
 
 const USO: &str = "Uso: winshot.exe [--tela | --janela] [--pasta <pasta>] [--so-salvar | --so-copiar]";
+
+/// Texto completo do `--help`: o uso e o efeito de cada flag.
+const AJUDA: &str = concat!(
+    "winshot - captura de tela para Windows 10/11\n\n",
+    "Uso: winshot.exe [--tela | --janela] [--pasta <pasta>] [--so-salvar | --so-copiar]\n\n",
+    "Sem flags de modo, abre o overlay para selecionar um retângulo com o mouse.\n\n",
+    "  --tela          captura a tela virtual inteira (todos os monitores), sem overlay\n",
+    "  --janela        captura a janela em primeiro plano\n",
+    "  --pasta <DIR>   grava o PNG em <DIR> em vez da pasta configurada\n",
+    "  --so-salvar     apenas grava o PNG (não altera o clipboard)\n",
+    "  --so-copiar     apenas copia para o clipboard (não grava arquivo)\n",
+    "  --help, -h      mostra esta ajuda e sai\n\n",
+    "Ao salvar, imprime o caminho do PNG no stdout quando há terminal.\n",
+    "Config: %LOCALAPPDATA%\\winshot\\config.toml"
+);
+
+/// `--help`, `-h` ou `/?` em qualquer posição pedem a ajuda em vez da captura.
+fn pediu_ajuda(args: &[OsString]) -> bool {
+    args.iter().any(|arg| arg == "--help" || arg == "-h" || arg == "/?")
+}
 
 /// Interpreta os argumentos (sem o nome do programa). Modos incompatíveis, flags de saída
 /// incompatíveis, `--pasta` sem caminho e argumentos desconhecidos são erro.
@@ -131,16 +158,17 @@ fn configurar_dpi() {
     }
 }
 
-/// Erro fatal: mostra a mensagem numa caixa e devolve o código de saída 1.
-fn mostrar_erro(mensagem: &str) {
+/// Mostra a mensagem numa caixa (para quando não há terminal); `erro` escolhe o ícone.
+fn mostrar_caixa(mensagem: &str, erro: bool) {
     let texto: Vec<u16> = mensagem.encode_utf16().chain(std::iter::once(0)).collect();
+    let icone = if erro { MB_ICONERROR } else { MB_ICONINFORMATION };
     // SAFETY: as duas strings estão terminadas em nulo e não têm janela dona.
     unsafe {
         MessageBoxW(
             null_mut(),
             texto.as_ptr(),
             windows_sys::w!("winshot"),
-            MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST,
+            MB_OK | icone | MB_SETFOREGROUND | MB_TOPMOST,
         )
     };
 }
@@ -182,8 +210,10 @@ fn rodar(args: &[OsString]) -> Result<i32, String> {
     if salvar {
         let carimbo = tempo::formatar(&tempo::agora());
         let qualidade = QualidadePng::parsear(&config.geral.qualidade_png);
-        saida::salvar_png(&pasta, &carimbo, &rgb, qualidade)
+        let caminho = saida::salvar_png(&pasta, &carimbo, &rgb, qualidade)
             .map_err(|erro| format!("falha ao salvar o PNG em {}\n\n{erro}", pasta.display()))?;
+        // Quem lançou de um terminal/script recebe o caminho do arquivo gravado.
+        console::escrever(&caminho.display().to_string(), false);
     }
     if copiar {
         // Sem janela dona: os dados já vão inteiros para o clipboard.
@@ -202,11 +232,21 @@ fn area_da_janela_frente(imagem: &ImagemBgra) -> Result<captura::Rect, String> {
 }
 
 fn main() {
+    console::anexar();
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if pediu_ajuda(&args) {
+        if !console::escrever(AJUDA, false) {
+            mostrar_caixa(AJUDA, false);
+        }
+        std::process::exit(0);
+    }
     let codigo = match rodar(&args) {
         Ok(codigo) => codigo,
         Err(mensagem) => {
-            mostrar_erro(&mensagem);
+            // Com terminal, o erro sai como texto (stderr) em vez de travar numa caixa.
+            if !console::escrever(&mensagem, true) {
+                mostrar_caixa(&mensagem, true);
+            }
             1
         }
     };
@@ -297,6 +337,18 @@ mod tests {
         // Toda mensagem de erro lembra o uso.
         let erro = parsear_args(&argumentos(&["--tela", "--janela"])).expect_err("conflito");
         assert!(erro.contains(USO), "{erro}");
+    }
+
+    #[test]
+    fn ajuda_e_reconhecida_em_qualquer_posicao() {
+        for pedido in ["--help", "-h", "/?"] {
+            assert!(pediu_ajuda(&argumentos(&[pedido])), "{pedido}");
+            assert!(pediu_ajuda(&argumentos(&["--tela", pedido])), "{pedido} depois de modo");
+        }
+        assert!(!pediu_ajuda(&[]));
+        assert!(!pediu_ajuda(&argumentos(&["--tela", "--so-salvar"])));
+        // Grafias parecidas não são ajuda (e seguem sendo erro no parse).
+        assert!(!pediu_ajuda(&argumentos(&["--HELP", "help", "-help"])));
     }
 
     #[test]
