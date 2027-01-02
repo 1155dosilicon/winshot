@@ -71,7 +71,7 @@ jobs:
           1. Baixe ``winshot-$v-windows-x86_64.zip`` abaixo e extraia.
           2. Dê dois cliques em **``Instalar.cmd``** (instala em ``%LOCALAPPDATA%\Programs\winshot``, adiciona ao ``PATH`` e registra em **Configurações → Aplicativos**).
 
-          **Print Screen e Win+Shift+S (novo, opcional):** com o ``.zip`` extraído, rode ``powershell -ExecutionPolicy Bypass -File instalar.ps1 -Tecla`` para essas teclas abrirem o winshot. O auxiliar ``winshot-tecla.exe`` fica residente, e o ``Win+S`` do Windows é desligado junto. Para desfazer, use ``-RemoverTecla``.
+          **Print Screen e Win+Shift+S (opcional):** com o ``.zip`` extraído, rode ``powershell -ExecutionPolicy Bypass -File instalar.ps1 -Tecla`` para essas teclas abrirem o winshot. O auxiliar ``winshot-tecla.exe`` fica residente, e o ``Win+S`` do Windows é desligado junto. Para desfazer, use ``-RemoverTecla``.
 
           > Se o Windows SmartScreen exibir aviso por não haver assinatura digital, clique em **Mais informações → Executar assim mesmo** (ou clique direito no ``.zip`` → **Propriedades** → **Desbloquear** antes de extrair).
           "@

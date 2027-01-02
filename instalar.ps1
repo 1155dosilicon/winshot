@@ -323,7 +323,7 @@ if (-not $SemAtalho) {
 
 $exeInfo = Get-Item -LiteralPath $InstalledExe
 $versao = $exeInfo.VersionInfo.ProductVersion
-if ([string]::IsNullOrWhiteSpace($versao)) { $versao = '0.2.0' }
+if ([string]::IsNullOrWhiteSpace($versao)) { $versao = '0.2.1' }
 $tamanhoKb = [int][Math]::Ceiling($exeInfo.Length / 1KB)
 $cmdDesinst = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$InstalledScript`" -Desinstalar"
 New-Item -Path $UninstallKey -Force | Out-Null
