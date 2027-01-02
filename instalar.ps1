@@ -56,27 +56,53 @@ $KeyboardKey = 'HKCU:\Control Panel\Keyboard'
 $ExplorerKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 # Valores originais dos atalhos do Windows, para o -RemoverTecla devolver
 $TeclaBackupKey = 'HKCU:\Software\1155dosilicon\winshot-tecla'
+# Subchave de HKCU com as variáveis de ambiente do usuário
+$EnvironmentSubKey = 'Environment'
+
+# O PATH é lido e gravado direto no registro: [Environment]::GetEnvironmentVariable expande as
+# variáveis (%USERPROFILE%...) e SetEnvironmentVariable gravaria o resultado como caminho fixo.
+function Get-UserPathRaw {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($EnvironmentSubKey)
+    if ($null -eq $key) { return '' }
+    try {
+        return [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+    } finally {
+        $key.Dispose()
+    }
+}
+
+function Set-UserPathRaw {
+    param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value)
+
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($EnvironmentSubKey)
+    try {
+        # Mantém o tipo que já existe (REG_SZ ou REG_EXPAND_SZ)
+        $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+        if ($key.GetValueNames() -contains 'Path') { $kind = $key.GetValueKind('Path') }
+        $key.SetValue('Path', $Value, $kind)
+    } finally {
+        $key.Dispose()
+    }
+    # Apagar uma variável inexistente não muda nada, mas avisa os programas abertos (WM_SETTINGCHANGE)
+    [Environment]::SetEnvironmentVariable('WINSHOT_AVISO_PATH', $null, 'User')
+}
+
+function Test-SamePath {
+    param([string]$Entry, [string]$Directory)
+
+    return [Environment]::ExpandEnvironmentVariables($Entry).Trim().TrimEnd('\') -eq $Directory.TrimEnd('\')
+}
 
 function Add-UserPathEntry {
     param([Parameter(Mandatory = $true)][string]$Directory)
 
-    $current = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $entries = @()
-    if (-not [string]::IsNullOrWhiteSpace($current)) {
-        $entries = @($current -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $entries = @((Get-UserPathRaw) -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    if (@($entries | Where-Object { Test-SamePath $_ $Directory }).Count -gt 0) {
+        return $false
     }
 
-    $normalizedTarget = $Directory.TrimEnd('\').ToLowerInvariant()
-    foreach ($entry in $entries) {
-        if ($entry.TrimEnd('\').ToLowerInvariant() -eq $normalizedTarget) {
-            return $false
-        }
-    }
-
-    $newEntries = @($entries) + $Directory
-    [Environment]::SetEnvironmentVariable('Path', ($newEntries -join ';'), 'User')
-    $procEntries = @($env:Path -split ';' | Where-Object { $_.TrimEnd('\').ToLowerInvariant() -eq $normalizedTarget })
-    if ($procEntries.Count -eq 0) {
+    Set-UserPathRaw ((@($entries) + $Directory) -join ';')
+    if (@($env:Path -split ';' | Where-Object { Test-SamePath $_ $Directory }).Count -eq 0) {
         $env:Path = "$env:Path;$Directory"
     }
     return $true
@@ -85,19 +111,13 @@ function Add-UserPathEntry {
 function Remove-UserPathEntry {
     param([Parameter(Mandatory = $true)][string]$Directory)
 
-    $current = [Environment]::GetEnvironmentVariable('Path', 'User')
-    if ([string]::IsNullOrWhiteSpace($current)) {
-        return $false
-    }
-
-    $normalizedTarget = $Directory.TrimEnd('\').ToLowerInvariant()
-    $entries = @($current -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-    $filtered = @($entries | Where-Object { $_.TrimEnd('\').ToLowerInvariant() -ne $normalizedTarget })
+    $entries = @((Get-UserPathRaw) -split ';' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $filtered = @($entries | Where-Object { -not (Test-SamePath $_ $Directory) })
     if ($filtered.Count -eq $entries.Count) {
         return $false
     }
 
-    [Environment]::SetEnvironmentVariable('Path', ($filtered -join ';'), 'User')
+    Set-UserPathRaw ($filtered -join ';')
     return $true
 }
 
